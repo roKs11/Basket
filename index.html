@@ -9,17 +9,19 @@
         .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
         h1, h2 { color: #e65100; text-align: center; }
         h1 { font-size: 1.8em; margin-bottom: 5px; }
-        .table-responsive { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9em; }
+        .table-responsive { overflow-x: auto; margin-bottom: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9em; }
         th, td { padding: 10px; text-align: center; border-bottom: 1px solid #ddd; }
         th { background-color: #e65100; color: white; white-space: nowrap; }
         tr:nth-child(even) { background-color: #f9f9f9; }
+        .mvp-table th { background-color: #ff9800; } /* Color distinto para la tabla MVP */
         .jornada { margin-top: 25px; padding: 15px; background: #fff3e0; border-left: 5px solid #e65100; border-radius: 5px; }
         .jornada h3 { margin: 0 0 10px 0; color: #d84315; font-size: 1.2em; }
         .partido { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #ccc; }
         .partido:last-child { border-bottom: none; }
         .descansa { font-size: 0.85em; color: #666; margin-top: 10px; font-style: italic; text-align: right;}
         .rules { background: #e0f7fa; padding: 15px; border-radius: 5px; margin-top: 30px; font-size: 0.9em; }
+        .medalla { font-size: 1.2em; }
     </style>
 </head>
 <body>
@@ -40,6 +42,20 @@
             </table>
         </div>
 
+        <h2>⭐ Ranking MVP / Máximos Anotadores</h2>
+        <div class="table-responsive">
+            <table class="mvp-table">
+                <thead>
+                    <tr>
+                        <th>Pos.</th><th>Jugador</th><th>Equipo</th><th>Puntos / Votos</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-mvp">
+                    <!-- Se llena automáticamente con JS -->
+                </tbody>
+            </table>
+        </div>
+
         <h2>Calendario y Resultados</h2>
         <div id="calendario">
             <!-- Se llena automáticamente con JS -->
@@ -52,7 +68,7 @@
 
     <script>
         // =====================================================================
-        // 📝 ZONA DE EDICIÓN: CAMBIA LOS NOMBRES Y RESULTADOS AQUÍ
+        // 📝 ZONA DE EDICIÓN: CAMBIA LOS NOMBRES, RESULTADOS Y MVP AQUÍ
         // =====================================================================
         
         // 1. Nombres de los equipos
@@ -64,8 +80,17 @@
             "E": "Equipo E"
         };
 
-        // 2. Resultados. Cambia el "null" por los puntos reales.
-        // Ejemplo: ptsL: 15, ptsV: 13
+        // 2. Tabla MVP (Añade o quita jugadores según necesites)
+        // Solo pon el nombre, su equipo, y los puntos que lleva acumulados.
+        const jugadoresMVP = [
+            { nombre: "Jugador 1", equipo: "A", puntos: 15 },
+            { nombre: "Jugador 2", equipo: "B", puntos: 12 },
+            { nombre: "Jugador 3", equipo: "C", puntos: 8 },
+            { nombre: "Jugador 4", equipo: "D", puntos: 6 },
+            { nombre: "Jugador 5", equipo: "E", puntos: 4 }
+        ];
+
+        // 3. Resultados. Cambia el "null" por los puntos reales.
         const partidos = [
             // --- IDA ---
             { j: 1, l: "A", v: "B", ptsL: null, ptsV: null, descansa: "E" },
@@ -104,13 +129,13 @@
         // ⚙️ LÓGICA DE LA WEB (No necesitas tocar de aquí hacia abajo)
         // =====================================================================
 
-        // Inicializar estadísticas
+        // Inicializar estadísticas de equipos
         let stats = {};
         for (let key in nombresEquipos) {
             stats[key] = { id: key, nombre: nombresEquipos[key], PJ: 0, PG: 0, PP: 0, PTS: 0, PF: 0, PC: 0, DIF: 0 };
         }
 
-        // Calcular puntos
+        // Calcular puntos de los partidos
         partidos.forEach(p => {
             if (p.ptsL !== null && p.ptsV !== null) {
                 stats[p.l].PJ++; stats[p.l].PF += p.ptsL; stats[p.l].PC += p.ptsV; stats[p.l].DIF += (p.ptsL - p.ptsV);
@@ -121,21 +146,39 @@
             }
         });
 
-        // Ordenar clasificación: 1) PTS, 2) DIF, 3) PF
-        let ranking = Object.values(stats).sort((a, b) => {
+        // Ordenar y pintar Tabla de Clasificación
+        let rankingEquipos = Object.values(stats).sort((a, b) => {
             if (b.PTS !== a.PTS) return b.PTS - a.PTS;
             if (b.DIF !== a.DIF) return b.DIF - a.DIF;
             return b.PF - a.PF;
         });
 
-        // Pintar Tabla
-        const tbody = document.getElementById("tabla-clasificacion");
-        ranking.forEach(t => {
-            tbody.innerHTML += `<tr>
+        const tbodyClasificacion = document.getElementById("tabla-clasificacion");
+        rankingEquipos.forEach(t => {
+            tbodyClasificacion.innerHTML += `<tr>
                 <td><strong>${t.nombre}</strong></td>
                 <td>${t.PJ}</td><td>${t.PG}</td><td>${t.PP}</td>
                 <td><strong>${t.PTS}</strong></td>
                 <td>${t.PF}</td><td>${t.PC}</td><td>${t.DIF}</td>
+            </tr>`;
+        });
+
+        // Ordenar y pintar Tabla MVP
+        let rankingMVP = jugadoresMVP.sort((a, b) => b.puntos - a.puntos);
+        const tbodyMVP = document.getElementById("tabla-mvp");
+        
+        rankingMVP.forEach((jugador, index) => {
+            let medalla = "";
+            if (index === 0) medalla = "<span class='medalla'>🥇</span>";
+            else if (index === 1) medalla = "<span class='medalla'>🥈</span>";
+            else if (index === 2) medalla = "<span class='medalla'>🥉</span>";
+            else medalla = index + 1;
+
+            tbodyMVP.innerHTML += `<tr>
+                <td>${medalla}</td>
+                <td><strong>${jugador.nombre}</strong></td>
+                <td>Equipo ${jugador.equipo}</td>
+                <td><strong>${jugador.puntos}</strong></td>
             </tr>`;
         });
 
