@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pachanga Basket</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 15px; background-color: #f4f4f9; color: #333; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1, h2 { color: #e65100; text-align: center; }
+        h1 { font-size: 1.8em; margin-bottom: 5px; }
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9em; }
+        th, td { padding: 10px; text-align: center; border-bottom: 1px solid #ddd; }
+        th { background-color: #e65100; color: white; white-space: nowrap; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .jornada { margin-top: 25px; padding: 15px; background: #fff3e0; border-left: 5px solid #e65100; border-radius: 5px; }
+        .jornada h3 { margin: 0 0 10px 0; color: #d84315; font-size: 1.2em; }
+        .partido { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #ccc; }
+        .partido:last-child { border-bottom: none; }
+        .descansa { font-size: 0.85em; color: #666; margin-top: 10px; font-style: italic; text-align: right;}
+        .rules { background: #e0f7fa; padding: 15px; border-radius: 5px; margin-top: 30px; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏀 Pachanga Basket</h1>
+        
+        <h2>Clasificación</h2>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th>PTS</th><th>PF</th><th>PC</th><th>DIF</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-clasificacion">
+                    <!-- Se llena automáticamente con JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <h2>Calendario y Resultados</h2>
+        <div id="calendario">
+            <!-- Se llena automáticamente con JS -->
+        </div>
+
+        <div class="rules">
+            <strong>📋 Reglas Rápidas:</strong> Zona = 1 pt | Triple = 2 pts. Partidos a 15 pts (dif. de 2) o Muerte Súbita a 21 pts. Saque desde el centro, sin tiros libres.
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 📝 ZONA DE EDICIÓN: CAMBIA LOS NOMBRES Y RESULTADOS AQUÍ
+        // =====================================================================
+        
+        // 1. Nombres de los equipos
+        const nombresEquipos = {
+            "A": "Equipo A",
+            "B": "Equipo B",
+            "C": "Equipo C",
+            "D": "Equipo D",
+            "E": "Equipo E"
+        };
+
+        // 2. Resultados. Cambia el "null" por los puntos reales.
+        // Ejemplo: ptsL: 15, ptsV: 13
+        const partidos = [
+            // --- IDA ---
+            { j: 1, l: "A", v: "B", ptsL: null, ptsV: null, descansa: "E" },
+            { j: 1, l: "C", v: "D", ptsL: null, ptsV: null },
+            
+            { j: 2, l: "A", v: "C", ptsL: null, ptsV: null, descansa: "D" },
+            { j: 2, l: "B", v: "E", ptsL: null, ptsV: null },
+            
+            { j: 3, l: "A", v: "D", ptsL: null, ptsV: null, descansa: "B" },
+            { j: 3, l: "C", v: "E", ptsL: null, ptsV: null },
+            
+            { j: 4, l: "B", v: "C", ptsL: null, ptsV: null, descansa: "A" },
+            { j: 4, l: "D", v: "E", ptsL: null, ptsV: null },
+            
+            { j: 5, l: "A", v: "E", ptsL: null, ptsV: null, descansa: "C" },
+            { j: 5, l: "B", v: "D", ptsL: null, ptsV: null },
+
+            // --- VUELTA ---
+            { j: 6, l: "B", v: "A", ptsL: null, ptsV: null, descansa: "E" },
+            { j: 6, l: "D", v: "C", ptsL: null, ptsV: null },
+            
+            { j: 7, l: "C", v: "A", ptsL: null, ptsV: null, descansa: "D" },
+            { j: 7, l: "E", v: "B", ptsL: null, ptsV: null },
+            
+            { j: 8, l: "D", v: "A", ptsL: null, ptsV: null, descansa: "B" },
+            { j: 8, l: "E", v: "C", ptsL: null, ptsV: null },
+            
+            { j: 9, l: "C", v: "B", ptsL: null, ptsV: null, descansa: "A" },
+            { j: 9, l: "E", v: "D", ptsL: null, ptsV: null },
+            
+            { j: 10, l: "E", v: "A", ptsL: null, ptsV: null, descansa: "C" },
+            { j: 10, l: "D", v: "B", ptsL: null, ptsV: null }
+        ];
+
+        // =====================================================================
+        // ⚙️ LÓGICA DE LA WEB (No necesitas tocar de aquí hacia abajo)
+        // =====================================================================
+
+        // Inicializar estadísticas
+        let stats = {};
+        for (let key in nombresEquipos) {
+            stats[key] = { id: key, nombre: nombresEquipos[key], PJ: 0, PG: 0, PP: 0, PTS: 0, PF: 0, PC: 0, DIF: 0 };
+        }
+
+        // Calcular puntos
+        partidos.forEach(p => {
+            if (p.ptsL !== null && p.ptsV !== null) {
+                stats[p.l].PJ++; stats[p.l].PF += p.ptsL; stats[p.l].PC += p.ptsV; stats[p.l].DIF += (p.ptsL - p.ptsV);
+                stats[p.v].PJ++; stats[p.v].PF += p.ptsV; stats[p.v].PC += p.ptsL; stats[p.v].DIF += (p.ptsV - p.ptsL);
+                
+                if (p.ptsL > p.ptsV) { stats[p.l].PG++; stats[p.l].PTS += 2; stats[p.v].PP++; }
+                else if (p.ptsV > p.ptsL) { stats[p.v].PG++; stats[p.v].PTS += 2; stats[p.l].PP++; }
+            }
+        });
+
+        // Ordenar clasificación: 1) PTS, 2) DIF, 3) PF
+        let ranking = Object.values(stats).sort((a, b) => {
+            if (b.PTS !== a.PTS) return b.PTS - a.PTS;
+            if (b.DIF !== a.DIF) return b.DIF - a.DIF;
+            return b.PF - a.PF;
+        });
+
+        // Pintar Tabla
+        const tbody = document.getElementById("tabla-clasificacion");
+        ranking.forEach(t => {
+            tbody.innerHTML += `<tr>
+                <td><strong>${t.nombre}</strong></td>
+                <td>${t.PJ}</td><td>${t.PG}</td><td>${t.PP}</td>
+                <td><strong>${t.PTS}</strong></td>
+                <td>${t.PF}</td><td>${t.PC}</td><td>${t.DIF}</td>
+            </tr>`;
+        });
+
+        // Pintar Calendario
+        const cal = document.getElementById("calendario");
+        let jornadasHtml = "";
+        for (let i = 1; i <= 10; i++) {
+            let partidosJ = partidos.filter(p => p.j === i);
+            let equipoDescansa = partidosJ[0].descansa ? nombresEquipos[partidosJ[0].descansa] : "";
+            
+            jornadasHtml += `<div class="jornada"><h3>Jornada ${i}</h3>`;
+            partidosJ.forEach(p => {
+                let scoreL = p.ptsL !== null ? p.ptsL : "-";
+                let scoreV = p.ptsV !== null ? p.ptsV : "-";
+                jornadasHtml += `<div class="partido">
+                    <span>${nombresEquipos[p.l]} vs ${nombresEquipos[p.v]}</span>
+                    <strong>${scoreL} - ${scoreV}</strong>
+                </div>`;
+            });
+            if(equipoDescansa) {
+                jornadasHtml += `<div class="descansa">Descansa: ${equipoDescansa}</div>`;
+            }
+            jornadasHtml += `</div>`;
+        }
+        cal.innerHTML = jornadasHtml;
+    </script>
+</body>
+</html>
